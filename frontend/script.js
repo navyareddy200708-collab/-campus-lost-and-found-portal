@@ -226,7 +226,7 @@ const loadItems = async () => {
     itemsContainer.innerHTML = "<p class='empty-state'>Loading campus listings...</p>";
 
     try {
-        const response = await fetch(`$https://campus-lost-and-found-portal-u94z.onrender.com/api/items`);
+        const response = await fetch(`https://campus-lost-and-found-portal-u94z.onrender.com/api/items`);
         const items = await response.json();
 
         displayItems(items);
