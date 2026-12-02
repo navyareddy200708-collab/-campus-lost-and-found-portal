@@ -398,46 +398,30 @@ const formatDate = (date) => {
 // ===============================
 // SEARCH AND FILTER
 // ===============================
-const searchItems = async () => {
-    const search = (document.getElementById("searchInput")?.value || document.getElementById("search")?.value || "").trim();
-    const category = document.getElementById("categoryFilter")?.value || "";
-    const location = document.getElementById("locationFilter")?.value?.trim() || "";
-    const type = document.getElementById("typeFilter")?.value || "";
-    const sort = document.getElementById("dateSort")?.value || "";
+try {
+    const response = await fetch(`https://campus-lost-and-found-portal-u942.onrender.com/api/items?${params.toString()}`);
 
-    const params = new URLSearchParams();
-    if (search) params.append("search", search);
-    if (category) params.append("category", category);
-    if (location) params.append("location", location);
-    if (type) params.append("type", type);
+    console.log("Search URL:", response.url);
+    console.log("Response status:", response.status);
 
-    try {
-        const response = await fetch(`https://campus-lost-and-found-portal-u942.onrender.com/api/items?${params.toString()}`);
-        let items = await response.json();
+    const items = await response.json();
 
-        if (Array.isArray(items)) {
-            if (sort === "newest") {
-                items.sort((a, b) => new Date(b.date) - new Date(a.date));
-            } else if (sort === "oldest") {
-                items.sort((a, b) => new Date(a.date) - new Date(b.date));
-            }
+    console.log("Search result:", items);
 
-            displayItems(items);
+    if (Array.isArray(items)) {
+        if (sort === "newest") {
+            items.sort((a, b) => new Date(b.date) - new Date(a.date));
+        } else if (sort === "oldest") {
+            items.sort((a, b) => new Date(a.date) - new Date(b.date));
         }
 
-    } catch (error) {
-        showToast("Failed to search items", "error");
+        displayItems(items);
     }
-};
 
-const debounce = (func, delay = 300) => {
-    let timer;
-    return (...args) => {
-        clearTimeout(timer);
-        timer = setTimeout(() => func(...args), delay);
-    };
-};
-
+} catch (error) {
+    console.error("Search error:", error);
+    showToast("Failed to search items", "error");
+}
 
 // ===============================
 // SHOW CLAIM FORM
