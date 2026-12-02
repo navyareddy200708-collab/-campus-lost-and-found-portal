@@ -412,7 +412,7 @@ const searchItems = async () => {
     if (type) params.append("type", type);
 
     try {
-        const response = await fetch(`${API_URL}/items?${params.toString()}`);
+        const response = await fetch(`https://campus-lost-and-found-portal-u942.onrender.com/api/items?${params.toString()}`);
         let items = await response.json();
 
         if (Array.isArray(items)) {
