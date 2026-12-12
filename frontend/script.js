@@ -1,11 +1,13 @@
+
 const API_URL = "https://campus-lost-and-found-portal-u94z.onrender.com";
 
+// ===============================
+// TOAST NOTIFICATIONS
+// ===============================
 
-// ===============================
-// TOAST NOTIFICATION SYSTEM (ES6+)
-// ===============================
 const showToast = (message, type = "info") => {
     let container = document.getElementById("toast-container");
+
     if (!container) {
         container = document.createElement("div");
         container.id = "toast-container";
@@ -14,9 +16,11 @@ const showToast = (message, type = "info") => {
 
     const toast = document.createElement("div");
     toast.className = `toast toast-${type}`;
-    const icon = type === "success" ? "✓" : type === "error" ? "✕" : "ℹ";
-    toast.textContent = `${icon} ${message}`;
 
+    const icon = type === "success" ? "✓" :
+        type === "error" ? "✕" : "ℹ";
+
+    toast.textContent = `${icon} ${message}`;
     container.appendChild(toast);
 
     setTimeout(() => {
@@ -27,29 +31,34 @@ const showToast = (message, type = "info") => {
 
 
 // ===============================
-// AUTH STATE HELPER
+// AUTH HELPER
 // ===============================
+
 const getAuthData = () => {
     const token = localStorage.getItem("token");
-    const userStr = localStorage.getItem("user");
     let user = null;
+
     try {
-        user = userStr ? JSON.parse(userStr) : null;
+        user = JSON.parse(localStorage.getItem("user") || "null");
     } catch {
         user = null;
     }
+
     return { token, user };
 };
+
 
 const updateNavbarState = () => {
     const { token, user } = getAuthData();
     const nav = document.querySelector("nav");
+
     if (!nav) return;
 
-    const currentPath = window.location.pathname.split("/").pop() || "index.html";
-    nav.querySelectorAll("a").forEach((link) => {
-        const href = link.getAttribute("href");
-        if (href === currentPath) {
+    const currentPath =
+        window.location.pathname.split("/").pop() || "index.html";
+
+    nav.querySelectorAll("a").forEach(link => {
+        if (link.getAttribute("href") === currentPath) {
             link.classList.add("active");
         } else {
             link.classList.remove("active");
@@ -57,8 +66,9 @@ const updateNavbarState = () => {
     });
 
     if (token && user) {
-        const loginLink = Array.from(nav.querySelectorAll("a")).find(a => a.getAttribute("href") === "login.html");
-        const registerLink = Array.from(nav.querySelectorAll("a")).find(a => a.getAttribute("href") === "register.html");
+        const loginLink = nav.querySelector('a[href="login.html"]');
+        const registerLink = nav.querySelector('a[href="register.html"]');
+
         if (loginLink) loginLink.style.display = "none";
         if (registerLink) registerLink.style.display = "none";
     }
@@ -70,7 +80,7 @@ const updateNavbarState = () => {
 // ===============================
 
 const loginUser = async () => {
-    const email = document.getElementById("email")?.value?.trim();
+    const email = document.getElementById("email")?.value.trim();
     const password = document.getElementById("password")?.value;
 
     if (!email || !password) {
@@ -78,8 +88,15 @@ const loginUser = async () => {
         return;
     }
 
+    const button = document.getElementById("loginButton");
+
     try {
-        const response = await fetch(`https://campus-lost-and-found-portal-u94z.onrender.com/api/auth/login`, {
+        if (button) {
+            button.disabled = true;
+            button.textContent = "Logging in...";
+        }
+
+        const response = await fetch(`${API_URL}/api/auth/login`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
@@ -89,9 +106,14 @@ const loginUser = async () => {
 
         const data = await response.json();
 
+        console.log("Login response:", data);
+
         if (!response.ok) {
-            showToast(data.message || "Login failed", "error");
-            return;
+            throw new Error(data.message || "Login failed");
+        }
+
+        if (!data.token || !data.user) {
+            throw new Error("Invalid login response from server");
         }
 
         localStorage.setItem("token", data.token);
@@ -100,16 +122,21 @@ const loginUser = async () => {
         showToast("Login successful! Welcome back.", "success");
 
         setTimeout(() => {
-            if (data.user?.role === "admin") {
+            if (data.user.role === "admin") {
                 window.location.href = "admin.html";
             } else {
                 window.location.href = "dashboard.html";
             }
-        }, 500);
+        }, 700);
 
     } catch (error) {
-        console.error(error);
-        showToast("Login failed. Check server connection.", "error");
+        console.error("Login error:", error);
+        showToast(error.message || "Login failed", "error");
+
+        if (button) {
+            button.disabled = false;
+            button.textContent = "Login";
+        }
     }
 };
 
@@ -117,9 +144,10 @@ const loginUser = async () => {
 // ===============================
 // REGISTER
 // ===============================
+
 const registerUser = async () => {
-    const name = document.getElementById("name")?.value?.trim();
-    const email = document.getElementById("email")?.value?.trim();
+    const name = document.getElementById("name")?.value.trim();
+    const email = document.getElementById("email")?.value.trim();
     const password = document.getElementById("password")?.value;
 
     if (!name || !email || !password) {
@@ -128,7 +156,7 @@ const registerUser = async () => {
     }
 
     try {
-        const response = await fetch(`https://campus-lost-and-found-portal-u94z.onrender.com/api/auth/register`, {
+        const response = await fetch(`${API_URL}/api/auth/register`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
@@ -139,17 +167,18 @@ const registerUser = async () => {
         const data = await response.json();
 
         if (!response.ok) {
-            showToast(data.message || "Registration failed", "error");
-            return;
+            throw new Error(data.message || "Registration failed");
         }
 
         showToast("Registration successful! Redirecting to login...", "success");
+
         setTimeout(() => {
             window.location.href = "login.html";
         }, 800);
 
     } catch (error) {
-        showToast("Registration failed. Check server connection.", "error");
+        console.error("Registration error:", error);
+        showToast(error.message, "error");
     }
 };
 
@@ -157,24 +186,23 @@ const registerUser = async () => {
 // ===============================
 // REPORT ITEM
 // ===============================
+
 const reportItem = async () => {
     const { token } = getAuthData();
 
     if (!token) {
         showToast("Please login first to report an item", "error");
-        setTimeout(() => {
-            window.location.href = "login.html";
-        }, 800);
+        window.location.href = "login.html";
         return;
     }
 
-    const itemName = document.getElementById("itemName")?.value?.trim();
+    const itemName = document.getElementById("itemName")?.value.trim();
     const category = document.getElementById("category")?.value;
-    const description = document.getElementById("description")?.value?.trim();
-    const location = document.getElementById("location")?.value?.trim();
+    const description = document.getElementById("description")?.value.trim();
+    const location = document.getElementById("location")?.value.trim();
     const date = document.getElementById("date")?.value;
     const type = document.getElementById("type")?.value;
-    const image = document.getElementById("image")?.value?.trim();
+    const image = document.getElementById("image")?.value.trim();
 
     if (!itemName || !category || !description || !location || !date || !type) {
         showToast("Please fill all required fields", "error");
@@ -182,70 +210,195 @@ const reportItem = async () => {
     }
 
     try {
-        const response = await fetch(`https://campus-lost-and-found-portal-u94z.onrender.com/api/items`, {
+        const response = await fetch(`${API_URL}/api/items`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
-                "Authorization": `Bearer ${token}`
+                Authorization: `Bearer ${token}`
             },
             body: JSON.stringify({
-                itemName,
-                category,
-                description,
-                location,
-                date,
-                type,
-                image
+                itemName, category, description,
+                location, date, type, image
             })
         });
 
         const data = await response.json();
 
         if (!response.ok) {
-            showToast(data.message || "Failed to report item", "error");
-            return;
+            throw new Error(data.message || "Failed to report item");
         }
 
         showToast("Item reported successfully!", "success");
+
         setTimeout(() => {
             window.location.href = "index.html";
         }, 700);
 
     } catch (error) {
-        showToast("Failed to report item. Please try again.", "error");
+        console.error(error);
+        showToast(error.message, "error");
     }
+};
+
+
+// ===============================
+// DATE FORMAT
+// ===============================
+
+const formatDate = (date) => {
+    if (!date) return "";
+
+    const d = new Date(date);
+
+    const day = String(d.getDate()).padStart(2, "0");
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const year = d.getFullYear();
+
+    return `${day}/${month}/${year}`;
+};
+
+
+// ===============================
+// DISPLAY ITEM DATA
+// ===============================
+
+let currentLoadedItems = [];
+
+const updateItemBadgeCount = (count) => {
+    const badge = document.getElementById("itemCounterBadge");
+
+    if (badge) {
+        badge.textContent =
+            `${count} ${count === 1 ? "record" : "records"} found`;
+    }
+
+    const heroLiveCount = document.getElementById("heroLiveCount");
+
+    if (heroLiveCount) {
+        heroLiveCount.textContent =
+            `Connected (${count} active ${count === 1 ? "item" : "items"})`;
+    }
+};
+
+
+const displayItems = (items) => {
+    const container =
+        document.getElementById("itemsContainer") ||
+        document.getElementById("itemsList");
+
+    if (!container) return;
+
+    container.innerHTML = "";
+    currentLoadedItems = Array.isArray(items) ? items : [];
+
+    updateItemBadgeCount(currentLoadedItems.length);
+
+    if (currentLoadedItems.length === 0) {
+        container.innerHTML =
+            "<p class='empty-state'>No items found matching your filters.</p>";
+        return;
+    }
+
+    currentLoadedItems.forEach(item => {
+        const card = document.createElement("div");
+        card.className = `item-card type-${item.type || "other"}`;
+
+        const imageTag = item.image
+            ? `<img src="${item.image}" alt="Item image" onerror="this.style.display='none';">`
+            : "";
+
+        const claimButton = item.status === "active"
+            ? `<button type="button" class="claim-btn" onclick="showClaimForm('${item._id}')">Claim Item</button>`
+            : "";
+
+        card.innerHTML = `
+            <div class="item-card-inner">
+                <div class="item-card-header">
+                    <h3>${item.itemName || "Unnamed Item"}</h3>
+                    <span class="type-pill ${item.type || ""}">${item.type || ""}</span>
+                </div>
+
+                ${imageTag}
+
+                <div class="item-card-details">
+                    <div class="item-detail-row">
+                        <span class="label-tag">Category:</span>
+                        <span class="val-tag">${item.category || "N/A"}</span>
+                    </div>
+
+                    <div class="item-detail-row">
+                        <span class="label-tag">Description:</span>
+                        <span class="val-tag">${item.description || "N/A"}</span>
+                    </div>
+
+                    <div class="item-detail-row">
+                        <span class="label-tag">Location:</span>
+                        <span class="val-tag">${item.location || "N/A"}</span>
+                    </div>
+
+                    <div class="item-detail-row">
+                        <span class="label-tag">Date:</span>
+                        <span class="val-tag">${formatDate(item.date)}</span>
+                    </div>
+
+                    <div class="item-detail-row">
+                        <span class="label-tag">Status:</span>
+                        <span class="status ${item.status || ""}">${item.status || "N/A"}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="item-card-actions">
+                <button type="button" class="details-btn"
+                    onclick="openItemModal('${item._id}')">Quick View</button>
+                ${claimButton}
+            </div>
+        `;
+
+        container.appendChild(card);
+    });
 };
 
 
 // ===============================
 // LOAD ITEMS
 // ===============================
+
 const loadItems = async () => {
-    const itemsContainer = document.getElementById("itemsContainer") || document.getElementById("itemsList");
+    const container =
+        document.getElementById("itemsContainer") ||
+        document.getElementById("itemsList");
 
-    if (!itemsContainer) return;
+    if (!container) return;
 
-    itemsContainer.innerHTML = "<p class='empty-state'>Loading campus listings...</p>";
+    container.innerHTML =
+        "<p class='empty-state'>Loading campus listings...</p>";
 
     try {
-        const response = await fetch(`https://campus-lost-and-found-portal-u94z.onrender.com/api/items`);
-        const items = await response.json();
+        const response = await fetch(`${API_URL}/api/items`);
 
+        if (!response.ok) {
+            throw new Error("Failed to load items");
+        }
+
+        const items = await response.json();
         displayItems(items);
 
     } catch (error) {
-        itemsContainer.innerHTML = "<p class='empty-state'>Failed to load items. Make sure your backend server is running.</p>";
+        console.error("Load items error:", error);
+        container.innerHTML =
+            "<p class='empty-state'>Failed to load items.</p>";
     }
 };
 
 
 // ===============================
-// DISPLAY ITEMS (Modern Card Layout & Modal Support)
+// ITEM MODAL
 // ===============================
-let currentLoadedItems = [];
 
 const openItemModal = (itemId) => {
     const item = currentLoadedItems.find(i => i._id === itemId);
+
     if (!item) return;
 
     const modal = document.getElementById("itemDetailModal");
@@ -256,219 +409,154 @@ const openItemModal = (itemId) => {
 
     modalTitle.textContent = item.itemName || "Item Details";
 
-    const imageHtml = item.image
-        ? `<div style="text-align: center; margin-bottom: 16px;"><img src="${item.image}" alt="${item.itemName}" style="max-height: 220px; max-width: 100%; border-radius: 8px; object-fit: cover; box-shadow: 0 2px 8px rgba(0,0,0,0.1);" onerror="this.style.display='none';"></div>`
-        : "";
-
     modalBody.innerHTML = `
-        ${imageHtml}
-        <div style="display: flex; gap: 8px; margin-bottom: 14px;">
-            <span class="type-pill ${item.type}">${item.type}</span>
-            <span class="status ${item.status}">${item.status}</span>
-            <span class="val-tag" style="background: #f1f5f9; padding: 3px 8px; border-radius: 4px; font-weight: 600;">${item.category}</span>
-        </div>
-        <div class="item-card-details">
-            <div class="item-detail-row">
-                <span class="label-tag">Description:</span>
-                <span class="val-tag">${item.description || "No description provided."}</span>
-            </div>
-            <div class="item-detail-row">
-                <span class="label-tag">Location Found/Lost:</span>
-                <span class="val-tag">${item.location || "N/A"}</span>
-            </div>
-            <div class="item-detail-row">
-                <span class="label-tag">Date Reported:</span>
-                <span class="val-tag">${formatDate(item.date)}</span>
-            </div>
-        </div>
-        <div style="margin-top: 20px; display: flex; justify-content: flex-end; gap: 10px;">
-            ${item.status === "active" ? `<button class="claim-btn" onclick="closeItemModal(); showClaimForm('${item._id}')">Proceed to Claim</button>` : ""}
-            <button type="button" class="btn-cancel" onclick="closeItemModal()">Close</button>
-        </div>
+        <p><strong>Category:</strong> ${item.category || "N/A"}</p>
+        <p><strong>Description:</strong> ${item.description || "N/A"}</p>
+        <p><strong>Location:</strong> ${item.location || "N/A"}</p>
+        <p><strong>Date:</strong> ${formatDate(item.date)}</p>
+        <p><strong>Status:</strong> ${item.status || "N/A"}</p>
+
+        ${item.status === "active"
+            ? `<button type="button" onclick="closeItemModal(); showClaimForm('${item._id}')">Proceed to Claim</button>`
+            : ""}
     `;
 
     modal.style.display = "flex";
 };
 
+
 const closeItemModal = () => {
     const modal = document.getElementById("itemDetailModal");
+
     if (modal) modal.style.display = "none";
 };
 
 window.openItemModal = openItemModal;
 window.closeItemModal = closeItemModal;
 
-const updateItemBadgeCount = (count) => {
-    const badge = document.getElementById("itemCounterBadge");
-    if (badge) {
-        badge.textContent = `${count} ${count === 1 ? 'record' : 'records'} found`;
-    }
-    const heroLiveCount = document.getElementById("heroLiveCount");
-    if (heroLiveCount) {
-        heroLiveCount.textContent = `Connected (${count} active ${count === 1 ? 'item' : 'items'})`;
-    }
-};
-
-const displayItems = (items) => {
-    const itemsContainer = document.getElementById("itemsContainer") || document.getElementById("itemsList");
-
-    if (!itemsContainer) return;
-
-    itemsContainer.innerHTML = "";
-    currentLoadedItems = Array.isArray(items) ? items : [];
-
-    updateItemBadgeCount(currentLoadedItems.length);
-
-    if (!Array.isArray(items) || items.length === 0) {
-        itemsContainer.innerHTML = "<p class='empty-state'>No items found matching your filter criteria</p>";
-        return;
-    }
-
-    items.forEach((item) => {
-        const card = document.createElement("div");
-        card.className = `item-card type-${item.type || 'other'}`;
-
-        const claimButton = item.status === "active"
-            ? `<button class="claim-btn" onclick="showClaimForm('${item._id}')">Claim Item</button>`
-            : "";
-
-        const imageTag = item.image
-            ? `<img src="${item.image}" alt="${item.itemName}" onerror="this.style.display='none';">`
-            : "";
-
-        card.innerHTML = `
-            <div class="item-card-inner">
-                <div class="item-card-header">
-                    <h3>${item.itemName}</h3>
-                    <span class="type-pill ${item.type}">${item.type}</span>
-                </div>
-
-                ${imageTag}
-
-                <div class="item-card-details">
-                    <div class="item-detail-row">
-                        <span class="label-tag">Category:</span>
-                        <span class="val-tag">${item.category}</span>
-                    </div>
-
-                    <div class="item-detail-row">
-                        <span class="label-tag">Description:</span>
-                        <span class="val-tag">${item.description}</span>
-                    </div>
-
-                    <div class="item-detail-row">
-                        <span class="label-tag">Location:</span>
-                        <span class="val-tag">${item.location}</span>
-                    </div>
-
-                    <div class="item-detail-row">
-                        <span class="label-tag">Date:</span>
-                        <span class="val-tag">${formatDate(item.date)}</span>
-                    </div>
-
-                    <div class="item-detail-row" style="margin-top: 6px;">
-                        <span class="label-tag">Status:</span>
-                        <span class="val-tag"><span class="status ${item.status}">${item.status}</span></span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="item-card-actions">
-                <button type="button" class="details-btn" onclick="openItemModal('${item._id}')">Quick View</button>
-                ${claimButton}
-            </div>
-        `;
-
-        itemsContainer.appendChild(card);
-    });
-};
-
-
-// ===============================
-// DATE FORMAT
-// ===============================
-const formatDate = (date) => {
-    if (!date) return "";
-    const d = new Date(date);
-    const day = String(d.getDate()).padStart(2, "0");
-    const month = String(d.getMonth() + 1).padStart(2, "0");
-    const year = d.getFullYear();
-    return `${day}/${month}/${year}`;
-};
-
 
 // ===============================
 // SEARCH AND FILTER
 // ===============================
-try {
-    const response = await fetch(`https://campus-lost-and-found-portal-u94z.onrender.com/api/items?${params.toString()}`);
 
-    console.log("Search URL:", response.url);
-    console.log("Response status:", response.status);
+const searchItems = async () => {
+    const params = new URLSearchParams();
 
-    const items = await response.json();
+    const search =
+        document.getElementById("searchInput")?.value ||
+        document.getElementById("search")?.value || "";
 
-    console.log("Search result:", items);
+    const location =
+        document.getElementById("locationFilter")?.value || "";
 
-    if (Array.isArray(items)) {
-        if (sort === "newest") {
-            items.sort((a, b) => new Date(b.date) - new Date(a.date));
-        } else if (sort === "oldest") {
-            items.sort((a, b) => new Date(a.date) - new Date(b.date));
+    const category =
+        document.getElementById("categoryFilter")?.value || "";
+
+    const type =
+        document.getElementById("typeFilter")?.value || "";
+
+    const sort =
+        document.getElementById("dateSort")?.value || "";
+
+    if (search) params.append("search", search);
+    if (location) params.append("location", location);
+    if (category) params.append("category", category);
+    if (type) params.append("type", type);
+
+    try {
+        const response = await fetch(
+            `${API_URL}/api/items?${params.toString()}`
+        );
+
+        if (!response.ok) {
+            throw new Error("Failed to search items");
         }
 
-        displayItems(items);
-    }
+        const items = await response.json();
 
-} catch (error) {
-    console.error("Search error:", error);
-    showToast("Failed to search items", "error");
-}
+        if (Array.isArray(items)) {
+            if (sort === "newest") {
+                items.sort((a, b) =>
+                    new Date(b.date) - new Date(a.date)
+                );
+            } else if (sort === "oldest") {
+                items.sort((a, b) =>
+                    new Date(a.date) - new Date(b.date)
+                );
+            }
 
-// ===============================
-// SHOW CLAIM FORM
-// ===============================
-const showClaimForm = (itemId) => {
-    const claimSection = document.getElementById("claimSection");
-    const claimItemId = document.getElementById("claimItemId");
+            displayItems(items);
+        }
 
-    if (claimSection && claimItemId) {
-        claimItemId.value = itemId;
-        claimSection.style.display = "block";
-        claimSection.scrollIntoView({ behavior: "smooth" });
-        showToast("Please fill out the claim details below.", "info");
+    } catch (error) {
+        console.error("Search error:", error);
+        showToast("Failed to search items", "error");
     }
 };
+
+
+// ===============================
+// DEBOUNCE
+// ===============================
+
+const debounce = (callback, delay) => {
+    let timer;
+
+    return (...args) => {
+        clearTimeout(timer);
+        timer = setTimeout(() => callback(...args), delay);
+    };
+};
+
+
+// ===============================
+// CLAIM FORM
+// ===============================
+
+const showClaimForm = (itemId) => {
+    const section = document.getElementById("claimSection");
+    const input = document.getElementById("claimItemId");
+
+    if (!section || !input) return;
+
+    input.value = itemId;
+    section.style.display = "block";
+    section.scrollIntoView({ behavior: "smooth" });
+
+    showToast("Please enter your claim details", "info");
+};
+
+window.showClaimForm = showClaimForm;
 
 
 // ===============================
 // SUBMIT CLAIM
 // ===============================
+
 const submitClaim = async () => {
     const { token } = getAuthData();
 
     if (!token) {
-        showToast("Please login first to submit a claim", "error");
-        setTimeout(() => {
-            window.location.href = "login.html";
-        }, 800);
+        showToast("Please login first", "error");
+        window.location.href = "login.html";
         return;
     }
 
     const item = document.getElementById("claimItemId")?.value;
-    const message = document.getElementById("claimMessage")?.value?.trim();
+    const message =
+        document.getElementById("claimMessage")?.value.trim();
 
     if (!message) {
-        showToast("Please enter a verification message for the claim", "error");
+        showToast("Please enter claim details", "error");
         return;
     }
 
     try {
-        const response = await fetch(`https://campus-lost-and-found-portal-u94z.onrender.com/api/claims`, {
+        const response = await fetch(`${API_URL}/api/claims`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
-                "Authorization": `Bearer ${token}`
+                Authorization: `Bearer ${token}`
             },
             body: JSON.stringify({ item, message })
         });
@@ -476,21 +564,19 @@ const submitClaim = async () => {
         const data = await response.json();
 
         if (!response.ok) {
-            showToast(data.message || "Failed to submit claim", "error");
-            return;
+            throw new Error(data.message || "Failed to submit claim");
         }
 
-        showToast("Claim submitted successfully! Waiting for admin review.", "success");
-        const claimMsgInput = document.getElementById("claimMessage");
-        if (claimMsgInput) claimMsgInput.value = "";
+        showToast("Claim submitted successfully!", "success");
 
-        const claimSection = document.getElementById("claimSection");
-        if (claimSection) claimSection.style.display = "none";
+        document.getElementById("claimMessage").value = "";
+        document.getElementById("claimSection").style.display = "none";
 
         loadItems();
 
     } catch (error) {
-        showToast("Failed to submit claim", "error");
+        console.error(error);
+        showToast(error.message, "error");
     }
 };
 
@@ -498,17 +584,20 @@ const submitClaim = async () => {
 // ===============================
 // USER DASHBOARD
 // ===============================
+
 const loadDashboard = async () => {
     const { token, user } = getAuthData();
 
-    if (!token) {
+    if (!token || !user) {
         window.location.href = "login.html";
         return;
     }
 
-    const welcomeEl = document.getElementById("welcomeMessage");
-    if (welcomeEl && user?.name) {
-        welcomeEl.textContent = `Welcome back, ${user.name} (${user.email || ""})`;
+    const welcome = document.getElementById("welcomeMessage");
+
+    if (welcome) {
+        welcome.textContent =
+            `Welcome back, ${user.name} (${user.email || ""})`;
     }
 
     loadMyItems();
@@ -519,77 +608,68 @@ const loadDashboard = async () => {
 // ===============================
 // MY ITEMS
 // ===============================
+
 const loadMyItems = async () => {
     const { token, user } = getAuthData();
 
     try {
-        const response = await fetch(`${API_URL}/items`);
+        const response = await fetch(`${API_URL}/api/items`, {
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error("Failed to load your items");
+        }
+
         const items = await response.json();
 
+        const userId = user?.id || user?._id;
+
         const myItems = Array.isArray(items)
-            ? items.filter((item) => item.reportedBy && (item.reportedBy._id === user?.id || item.reportedBy === user?.id))
+            ? items.filter(item => {
+                const reportedBy =
+                    item.reportedBy?._id || item.reportedBy;
+
+                return String(reportedBy) === String(userId);
+            })
             : [];
 
-        const container = document.getElementById("myListings") || document.getElementById("myItems");
+        const container =
+            document.getElementById("myListings") ||
+            document.getElementById("myItems");
+
         if (!container) return;
 
         container.innerHTML = "";
 
         if (myItems.length === 0) {
-            container.innerHTML = "<p class='empty-state'>You haven't reported any items yet</p>";
+            container.innerHTML =
+                "<p class='empty-state'>You haven't reported any items yet.</p>";
             return;
         }
 
-        myItems.forEach((item) => {
+        myItems.forEach(item => {
             const card = document.createElement("div");
-            card.className = `item-card type-${item.type || 'other'}`;
-
-            const imageTag = item.image
-                ? `<img src="${item.image}" alt="${item.itemName}" onerror="this.style.display='none';">`
-                : "";
+            card.className = "item-card";
 
             card.innerHTML = `
                 <div class="item-card-inner">
-                    <div class="item-card-header">
-                        <h3>${item.itemName}</h3>
-                        <span class="type-pill ${item.type}">${item.type}</span>
-                    </div>
-
-                    ${imageTag}
-
-                    <div class="item-card-details">
-                        <div class="item-detail-row">
-                            <span class="label-tag">Category:</span>
-                            <span class="val-tag">${item.category}</span>
-                        </div>
-
-                        <div class="item-detail-row">
-                            <span class="label-tag">Description:</span>
-                            <span class="val-tag">${item.description || "N/A"}</span>
-                        </div>
-
-                        <div class="item-detail-row">
-                            <span class="label-tag">Location:</span>
-                            <span class="val-tag">${item.location}</span>
-                        </div>
-
-                        <div class="item-detail-row">
-                            <span class="label-tag">Date:</span>
-                            <span class="val-tag">${formatDate(item.date)}</span>
-                        </div>
-
-                        <div class="item-detail-row" style="margin-top: 6px;">
-                            <span class="label-tag">Status:</span>
-                            <span class="val-tag"><span class="status ${item.status}">${item.status}</span></span>
-                        </div>
-                    </div>
+                    <h3>${item.itemName}</h3>
+                    <p><strong>Category:</strong> ${item.category}</p>
+                    <p><strong>Description:</strong> ${item.description}</p>
+                    <p><strong>Location:</strong> ${item.location}</p>
+                    <p><strong>Date:</strong> ${formatDate(item.date)}</p>
+                    <p><strong>Status:</strong> ${item.status}</p>
                 </div>
             `;
+
             container.appendChild(card);
         });
 
     } catch (error) {
-        console.error(error);
+        console.error("My items error:", error);
     }
 };
 
@@ -597,53 +677,51 @@ const loadMyItems = async () => {
 // ===============================
 // MY CLAIMS
 // ===============================
+
 const loadMyClaims = async () => {
     const { token } = getAuthData();
 
     try {
-        const response = await fetch(`${API_URL}/claims/my`, {
+        const response = await fetch(`${API_URL}/api/claims/my`, {
             headers: {
-                "Authorization": `Bearer ${token}`
+                Authorization: `Bearer ${token}`
             }
         });
 
+        if (!response.ok) {
+            throw new Error("Failed to load claims");
+        }
+
         const claims = await response.json();
         const container = document.getElementById("myClaims");
+
         if (!container) return;
 
         container.innerHTML = "";
 
         if (!Array.isArray(claims) || claims.length === 0) {
-            container.innerHTML = "<p class='empty-state'>No claim requests found</p>";
+            container.innerHTML =
+                "<p class='empty-state'>No claim requests found.</p>";
             return;
         }
 
-        claims.forEach((claim) => {
+        claims.forEach(claim => {
             const card = document.createElement("div");
             card.className = "item-card";
 
-            const itemName = claim.item ? claim.item.itemName : "Unknown Item";
-
             card.innerHTML = `
                 <div class="item-card-inner">
-                    <div class="item-card-header">
-                        <h3>${itemName}</h3>
-                        <span class="status ${claim.status}">${claim.status}</span>
-                    </div>
-
-                    <div class="item-card-details">
-                        <div class="item-detail-row">
-                            <span class="label-tag">Claim Message:</span>
-                            <span class="val-tag">${claim.message}</span>
-                        </div>
-                    </div>
+                    <h3>${claim.item?.itemName || "Unknown Item"}</h3>
+                    <p><strong>Claim Message:</strong> ${claim.message}</p>
+                    <p><strong>Status:</strong> ${claim.status}</p>
                 </div>
             `;
+
             container.appendChild(card);
         });
 
     } catch (error) {
-        console.error(error);
+        console.error("My claims error:", error);
     }
 };
 
@@ -651,6 +729,7 @@ const loadMyClaims = async () => {
 // ===============================
 // ADMIN DASHBOARD
 // ===============================
+
 const loadAdminDashboard = async () => {
     const { token, user } = getAuthData();
 
@@ -668,73 +747,62 @@ const loadAdminDashboard = async () => {
 // ===============================
 // ADMIN ITEMS
 // ===============================
+
 const loadAdminItems = async () => {
     const { token } = getAuthData();
 
     try {
-        const response = await fetch(`${API_URL}/items`);
-        const items = await response.json();
+        const response = await fetch(`${API_URL}/api/items`, {
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        });
 
-        const totalListingsEl = document.getElementById("totalListings");
-        if (totalListingsEl && Array.isArray(items)) {
-            totalListingsEl.textContent = items.length;
+        if (!response.ok) {
+            throw new Error("Failed to load admin items");
         }
 
-        const container = document.getElementById("adminListings") || document.getElementById("adminItems");
+        const items = await response.json();
+
+        const total = document.getElementById("totalListings");
+
+        if (total && Array.isArray(items)) {
+            total.textContent = items.length;
+        }
+
+        const container =
+            document.getElementById("adminListings") ||
+            document.getElementById("adminItems");
+
         if (!container) return;
 
         container.innerHTML = "";
 
         if (!Array.isArray(items) || items.length === 0) {
-            container.innerHTML = "<p class='empty-state'>No items found</p>";
+            container.innerHTML =
+                "<p class='empty-state'>No items found.</p>";
             return;
         }
 
-        items.forEach((item) => {
+        items.forEach(item => {
             const card = document.createElement("div");
-            card.className = `item-card type-${item.type || 'other'}`;
-
-            const imageTag = item.image
-                ? `<img src="${item.image}" alt="${item.itemName}" onerror="this.style.display='none';">`
-                : "";
+            card.className = "item-card";
 
             card.innerHTML = `
                 <div class="item-card-inner">
-                    <div class="item-card-header">
-                        <h3>${item.itemName}</h3>
-                        <span class="type-pill ${item.type}">${item.type}</span>
-                    </div>
-
-                    ${imageTag}
-
-                    <div class="item-card-details">
-                        <div class="item-detail-row">
-                            <span class="label-tag">Category:</span>
-                            <span class="val-tag">${item.category}</span>
-                        </div>
-
-                        <div class="item-detail-row">
-                            <span class="label-tag">Location:</span>
-                            <span class="val-tag">${item.location}</span>
-                        </div>
-
-                        <div class="item-detail-row">
-                            <span class="label-tag">Date:</span>
-                            <span class="val-tag">${formatDate(item.date)}</span>
-                        </div>
-
-                        <div class="item-detail-row" style="margin-top: 6px;">
-                            <span class="label-tag">Status:</span>
-                            <span class="val-tag"><span class="status ${item.status}">${item.status}</span></span>
-                        </div>
-                    </div>
+                    <h3>${item.itemName}</h3>
+                    <p><strong>Category:</strong> ${item.category}</p>
+                    <p><strong>Location:</strong> ${item.location}</p>
+                    <p><strong>Date:</strong> ${formatDate(item.date)}</p>
+                    <p><strong>Status:</strong> ${item.status}</p>
                 </div>
             `;
+
             container.appendChild(card);
         });
 
     } catch (error) {
-        console.error(error);
+        console.error("Admin items error:", error);
     }
 };
 
@@ -742,82 +810,76 @@ const loadAdminItems = async () => {
 // ===============================
 // ADMIN CLAIMS
 // ===============================
+
 const loadAdminClaims = async () => {
     const { token } = getAuthData();
 
     try {
-        const response = await fetch(`${API_URL}/claims`, {
+        const response = await fetch(`${API_URL}/api/claims`, {
             headers: {
-                "Authorization": `Bearer ${token}`
+                Authorization: `Bearer ${token}`
             }
         });
 
+        if (!response.ok) {
+            throw new Error("Failed to load admin claims");
+        }
+
         const claims = await response.json();
 
-        if (Array.isArray(claims)) {
-            const totalClaimsEl = document.getElementById("totalClaims");
-            if (totalClaimsEl) totalClaimsEl.textContent = claims.length;
+        const total = document.getElementById("totalClaims");
+        const pending = document.getElementById("pendingClaims");
 
-            const pendingClaimsEl = document.getElementById("pendingClaims");
-            if (pendingClaimsEl) {
-                pendingClaimsEl.textContent = claims.filter((c) => c.status === "pending").length;
-            }
+        if (total) total.textContent = claims.length;
+
+        if (pending && Array.isArray(claims)) {
+            pending.textContent =
+                claims.filter(c => c.status === "pending").length;
         }
 
         const container = document.getElementById("adminClaims");
+
         if (!container) return;
 
         container.innerHTML = "";
 
         if (!Array.isArray(claims) || claims.length === 0) {
-            container.innerHTML = "<p class='empty-state'>No claim requests found</p>";
+            container.innerHTML =
+                "<p class='empty-state'>No claim requests found.</p>";
             return;
         }
 
-        claims.forEach((claim) => {
+        claims.forEach(claim => {
             const card = document.createElement("div");
             card.className = "item-card";
 
-            const itemName = claim.item ? claim.item.itemName : "Unknown Item";
-            const userName = claim.claimedBy ? claim.claimedBy.name : "N/A";
-            const userEmail = claim.claimedBy ? claim.claimedBy.email : "N/A";
-
-            const actionButtons = claim.status === "pending"
+            const buttons = claim.status === "pending"
                 ? `
-                <div class="item-card-actions">
-                    <button class="approve-btn" onclick="updateClaimStatus('${claim._id}', 'approved')">Approve Claim</button>
-                    <button class="reject-btn" onclick="updateClaimStatus('${claim._id}', 'rejected')">Reject Claim</button>
-                </div>
+                    <div class="item-card-actions">
+                        <button onclick="updateClaimStatus('${claim._id}', 'approved')">Approve Claim</button>
+                        <button onclick="updateClaimStatus('${claim._id}', 'rejected')">Reject Claim</button>
+                    </div>
                 `
                 : "";
 
             card.innerHTML = `
                 <div class="item-card-inner">
-                    <div class="item-card-header">
-                        <h3>${itemName}</h3>
-                        <span class="status ${claim.status}">${claim.status}</span>
-                    </div>
-
-                    <div class="item-card-details">
-                        <div class="item-detail-row">
-                            <span class="label-tag">Claimed By:</span>
-                            <span class="val-tag">${userName} (${userEmail})</span>
-                        </div>
-
-                        <div class="item-detail-row">
-                            <span class="label-tag">Message:</span>
-                            <span class="val-tag">${claim.message}</span>
-                        </div>
-                    </div>
+                    <h3>${claim.item?.itemName || "Unknown Item"}</h3>
+                    <p><strong>Claimed By:</strong>
+                        ${claim.claimedBy?.name || "N/A"}
+                        (${claim.claimedBy?.email || "N/A"})
+                    </p>
+                    <p><strong>Message:</strong> ${claim.message}</p>
+                    <p><strong>Status:</strong> ${claim.status}</p>
                 </div>
-
-                ${actionButtons}
+                ${buttons}
             `;
+
             container.appendChild(card);
         });
 
     } catch (error) {
-        console.error(error);
+        console.error("Admin claims error:", error);
     }
 };
 
@@ -825,43 +887,53 @@ const loadAdminClaims = async () => {
 // ===============================
 // UPDATE CLAIM STATUS
 // ===============================
+
 const updateClaimStatus = async (claimId, status) => {
     const { token } = getAuthData();
 
     try {
-        const response = await fetch(`${API_URL}/claims/${claimId}/status`, {
-            method: "PUT",
-            headers: {
-                "Content-Type": "application/json",
-                "Authorization": `Bearer ${token}`
-            },
-            body: JSON.stringify({ status })
-        });
+        const response = await fetch(
+            `${API_URL}/api/claims/${claimId}/status`,
+            {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify({ status })
+            }
+        );
 
         const data = await response.json();
 
         if (!response.ok) {
-            showToast(data.message || "Failed to update claim", "error");
-            return;
+            throw new Error(data.message || "Failed to update claim");
         }
 
         showToast(`Claim marked as ${status}!`, "success");
+
         loadAdminClaims();
         loadAdminItems();
 
     } catch (error) {
-        showToast("Failed to update claim", "error");
+        console.error(error);
+        showToast(error.message, "error");
     }
 };
+
+window.updateClaimStatus = updateClaimStatus;
 
 
 // ===============================
 // LOGOUT
 // ===============================
+
 const logout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
+
     showToast("Logged out successfully", "info");
+
     setTimeout(() => {
         window.location.href = "login.html";
     }, 400);
@@ -869,91 +941,140 @@ const logout = () => {
 
 
 // ===============================
-// PAGE LOAD & EVENT BINDINGS (ES6+)
+// PAGE LOAD & EVENT LISTENERS
 // ===============================
+
 document.addEventListener("DOMContentLoaded", () => {
+
+    console.log("Campus Lost & Found JavaScript loaded");
+
     updateNavbarState();
 
-    document.addEventListener("DOMContentLoaded", () => {
-
+    // LOGIN FORM
     const loginForm = document.getElementById("loginForm");
 
     if (loginForm) {
-        loginForm.addEventListener("submit", (e) => {
-            e.preventDefault();
-            console.log("Login button clicked");
+        loginForm.addEventListener("submit", (event) => {
+            event.preventDefault();
+            console.log("Login form submitted");
             loginUser();
         });
     }
 
-});
+    // REGISTER FORM
+    const registerForm = document.getElementById("registerForm");
 
-    document.getElementById("registerForm")?.addEventListener("submit", (e) => {
-        e.preventDefault();
-        registerUser();
-    });
+    if (registerForm) {
+        registerForm.addEventListener("submit", (event) => {
+            event.preventDefault();
+            registerUser();
+        });
+    }
 
-    document.getElementById("reportForm")?.addEventListener("submit", (e) => {
-        e.preventDefault();
+    // REPORT FORM
+    document.getElementById("reportForm")?.addEventListener("submit", event => {
+        event.preventDefault();
         reportItem();
     });
 
-    document.getElementById("claimForm")?.addEventListener("submit", (e) => {
-        e.preventDefault();
+    // CLAIM FORM
+    document.getElementById("claimForm")?.addEventListener("submit", event => {
+        event.preventDefault();
         submitClaim();
     });
 
+    // SEARCH
     const debouncedSearch = debounce(searchItems, 300);
-    const searchInput = document.getElementById("searchInput") || document.getElementById("search");
+
+    const searchInput = document.getElementById("searchInput");
+
     searchInput?.addEventListener("input", debouncedSearch);
-    searchInput?.addEventListener("keypress", (e) => {
-        if (e.key === "Enter") searchItems();
+
+    searchInput?.addEventListener("keydown", event => {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            searchItems();
+        }
     });
 
-    document.getElementById("locationFilter")?.addEventListener("input", debouncedSearch);
-    document.getElementById("categoryFilter")?.addEventListener("change", searchItems);
-    document.getElementById("typeFilter")?.addEventListener("change", searchItems);
-    document.getElementById("dateSort")?.addEventListener("change", searchItems);
-    document.getElementById("searchBtn")?.addEventListener("click", searchItems);
+    document.getElementById("locationFilter")
+        ?.addEventListener("input", debouncedSearch);
 
-    // Quick filter chips click handler
+    document.getElementById("categoryFilter")
+        ?.addEventListener("change", searchItems);
+
+    document.getElementById("typeFilter")
+        ?.addEventListener("change", searchItems);
+
+    document.getElementById("dateSort")
+        ?.addEventListener("change", searchItems);
+
+    document.getElementById("searchBtn")
+        ?.addEventListener("click", searchItems);
+
+    // CATEGORY CHIPS
     const chipButtons = document.querySelectorAll("#categoryChips .chip");
-    chipButtons.forEach((chip) => {
+
+    chipButtons.forEach(chip => {
         chip.addEventListener("click", () => {
             chipButtons.forEach(c => c.classList.remove("active"));
             chip.classList.add("active");
-            const cat = chip.getAttribute("data-cat") || "";
-            const catFilter = document.getElementById("categoryFilter");
-            if (catFilter) {
-                catFilter.value = cat;
+
+            const category =
+                document.getElementById("categoryFilter");
+
+            if (category) {
+                category.value = chip.getAttribute("data-cat") || "";
             }
+
             searchItems();
         });
     });
 
-    // Close modal on escape key or clicking outside content
-    window.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") closeItemModal();
+    // MODAL
+    window.addEventListener("keydown", event => {
+        if (event.key === "Escape") closeItemModal();
     });
-    const modalEl = document.getElementById("itemDetailModal");
-    if (modalEl) {
-        modalEl.addEventListener("click", (e) => {
-            if (e.target === modalEl) closeItemModal();
+
+    const modal = document.getElementById("itemDetailModal");
+
+    if (modal) {
+        modal.addEventListener("click", event => {
+            if (event.target === modal) closeItemModal();
         });
     }
 
-    document.getElementById("logoutBtn")?.addEventListener("click", logout);
-    document.getElementById("adminLogoutBtn")?.addEventListener("click", logout);
+    // LOGOUT
+    document.getElementById("logoutBtn")
+        ?.addEventListener("click", logout);
 
-    if (document.getElementById("itemsContainer") || document.getElementById("itemsList")) {
+    document.getElementById("adminLogoutBtn")
+        ?.addEventListener("click", logout);
+
+    // LOAD HOME PAGE ITEMS
+    if (
+        document.getElementById("itemsContainer") ||
+        document.getElementById("itemsList")
+    ) {
         loadItems();
     }
 
-    if (document.getElementById("dashboardPage") || document.getElementById("myListings") || document.getElementById("myItems")) {
+    // LOAD USER DASHBOARD
+    if (
+        document.getElementById("dashboardPage") ||
+        document.getElementById("myListings") ||
+        document.getElementById("myItems")
+    ) {
         loadDashboard();
     }
 
-    if (document.getElementById("adminPage") || document.getElementById("adminListings") || document.getElementById("adminItems")) {
+    // LOAD ADMIN DASHBOARD
+    if (
+        document.getElementById("adminPage") ||
+        document.getElementById("adminListings") ||
+        document.getElementById("adminItems")
+    ) {
         loadAdminDashboard();
     }
+
 });
