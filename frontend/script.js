@@ -1,4 +1,4 @@
-const API_URL = "https://campus-lost-and-found-portal-u942.onrender.com";
+const API_URL = "https://campus-lost-and-found-portal-u94z.onrender.com";
 
 
 // ===============================
@@ -401,7 +401,7 @@ const formatDate = (date) => {
 // SEARCH AND FILTER
 // ===============================
 try {
-    const response = await fetch(`https://campus-lost-and-found-portal-u942.onrender.com/api/items?${params.toString()}`);
+    const response = await fetch(`https://campus-lost-and-found-portal-u94z.onrender.com/api/items?${params.toString()}`);
 
     console.log("Search URL:", response.url);
     console.log("Response status:", response.status);
