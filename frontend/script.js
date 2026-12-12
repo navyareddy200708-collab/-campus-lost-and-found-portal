@@ -874,10 +874,19 @@ const logout = () => {
 document.addEventListener("DOMContentLoaded", () => {
     updateNavbarState();
 
-    document.getElementById("loginForm")?.addEventListener("submit", (e) => {
-        e.preventDefault();
-        loginUser();
-    });
+    document.addEventListener("DOMContentLoaded", () => {
+
+    const loginForm = document.getElementById("loginForm");
+
+    if (loginForm) {
+        loginForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            console.log("Login button clicked");
+            loginUser();
+        });
+    }
+
+});
 
     document.getElementById("registerForm")?.addEventListener("submit", (e) => {
         e.preventDefault();
