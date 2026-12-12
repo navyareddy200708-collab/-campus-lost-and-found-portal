@@ -68,6 +68,7 @@ const updateNavbarState = () => {
 // ===============================
 // LOGIN
 // ===============================
+
 const loginUser = async () => {
     const email = document.getElementById("email")?.value?.trim();
     const password = document.getElementById("password")?.value;
@@ -78,7 +79,7 @@ const loginUser = async () => {
     }
 
     try {
-        const response = await fetch(`https://campus-lost-and-found-portal-u94z.onrender.com/api/auth/login`, {
+        const response = await fetch(`${API_URL}/api/auth/login`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
@@ -107,6 +108,7 @@ const loginUser = async () => {
         }, 500);
 
     } catch (error) {
+        console.error(error);
         showToast("Login failed. Check server connection.", "error");
     }
 };
